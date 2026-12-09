@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aloud</title>
+<meta name="claude:search" content="Aloud is a text-to-speech e-book reader that reads digital books aloud in Portuguese and English. Import EPUB, PDF, TXT, HTML or Markdown files, pick a voice and speed, and follow along as the current sentence and word are highlighted. A deep purple library sidebar with the Aloud app icon (a paper book folded into the letter A with a cyan sound wave) sits beside a white book page with a player bar, like an audiobook app.">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a0a6a">
+<meta name="apple-mobile-web-app-title" content="Aloud">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, literary, a reading room at night: few hues, lots of air.
+   IDEA: an open book on a lectern with a reading lamp: the voice follows a lit line.
+   PICTURE: the page itself, with the spoken sentence lit warm and the spoken word marked.
+   COLOUR and TYPE: from the app icon: deep purple library field, cream page, coral lamp light, cyan sound-wave word mark; Literata for the book, Figtree for controls.
+   LAYOUT: library left, page centre, player docked at the bottom; below 860px the library becomes a drawer. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1ee,#130d19);--page:light-dark(#fffaf3,#1c1524);--ink:light-dark(#1d1a1f,#ece6ea);--soft:light-dark(#6d6470,#a89ea9);
+--line:light-dark(#e9e0dc,#30263a);--lib:light-dark(#3a0a6a,#22063f);--libink:#fbefe4;--libsoft:#d2b6e6;
+--lamp:light-dark(#ffe0d6,#4b2436);--word:light-dark(#0aa9bd,#2ee9f5);--acc:#f4604f;--accink:#3a0a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100dvh}
+/* library */
+.lib{background:var(--lib);color:var(--libink);display:flex;flex-direction:column;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 20px 12px}
+.brand b{font:700 26px/1 Figtree,sans-serif;letter-spacing:-.02em}
+.brand img{flex:none;width:44px;height:44px;border-radius:11px;box-shadow:0 4px 14px -4px #0008}
+.lib h2{font:600 13px/1 Figtree;color:var(--libsoft);margin:14px 20px 8px}
+.import{margin:6px 16px 4px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1.5px dashed #b48ad6;background:#ffffff10;color:var(--libink);font-weight:600}
+.import:hover,.import.drag{background:#ffffff22}
+.hint{font-size:13px;color:var(--libsoft);margin:6px 20px 0}
+.books{list-style:none;margin:0;padding:4px 10px 20px;overflow-y:auto;flex:1}
+.book{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;cursor:pointer}
+.book:hover{background:#ffffff12}.book.on{background:#ffffff22}
+.cover{width:40px;height:54px;border-radius:4px 6px 6px 4px;display:grid;place-items:center;font:600 15px Literata,serif;color:#fff;box-shadow:inset 3px 0 0 #0003,0 2px 6px #0004}
+.book .t{font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.book .m{font-size:13px;color:var(--libsoft)}
+.bar{height:3px;border-radius:2px;background:#ffffff26;margin-top:5px}.bar i{display:block;height:100%;border-radius:2px;background:var(--acc)}
+.del{width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--libsoft);opacity:.0}
+.book:hover .del,.del:focus-visible{opacity:1}.del:hover{background:#ffffff1c;color:#fff}
+.uilang{display:flex;gap:6px;padding:12px 16px 18px;border-top:1px solid #ffffff1a}
+.uilang button{flex:1;min-height:40px;border-radius:10px;border:1px solid #ffffff30;background:none;color:var(--libsoft);font-weight:600}
+.uilang button.on{background:var(--libink);color:var(--lib)}
+/* reader */
+.main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+.top{display:flex;align-items:center;gap:12px;padding:12px clamp(16px,3vw,32px);border-bottom:1px solid var(--line)}
+.top .ttl{flex:1}
+.top h1{font:600 clamp(18px,2.2vw,22px)/1.15 Literata,serif;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .au{font-size:13px;color:var(--soft)}
+.menu{display:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--page)}
+.sel{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--page);padding:0 10px;font-size:15px;max-width:240px}
+.scroll{overflow-y:auto;scroll-behavior:smooth}
+.page{max-width:720px;margin:clamp(16px,3vw,40px) auto 40vh;background:var(--page);border:1px solid var(--line);border-radius:6px;padding:clamp(24px,5vw,64px) clamp(20px,6vw,72px);box-shadow:0 1px 0 var(--line),0 18px 40px -30px #0005}
+.page h3{font:600 clamp(24px,3.4vw,32px)/1.15 Literata,serif;margin:0 0 .9em;text-wrap:balance}
+.page p{font:400 clamp(17px,1.7vw,19px)/1.75 Literata,Georgia,serif;margin:0 0 1em;hyphens:auto}
+.s{border-radius:4px;cursor:pointer;transition:background .25s}
+.s:hover{background:color-mix(in srgb,var(--lamp) 50%,transparent)}
+.s.cur{background:var(--lamp);box-shadow:0 0 0 3px var(--lamp)}
+.s mark{background:none;color:inherit;text-decoration:underline 3px var(--word);text-underline-offset:4px}
+.chnav{display:flex;justify-content:space-between;gap:12px;margin-top:2em;border-top:1px solid var(--line);padding-top:1.2em}
+.chnav button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;padding:0 16px;color:var(--soft)}
+.chnav button:disabled{opacity:.35;cursor:default}
+.empty{max-width:560px;margin:10vh auto;text-align:center;padding:0 24px}
+.empty h3{font:600 32px/1.1 Literata,serif;margin:18px 0 10px}
+.empty p{color:var(--soft)}
+/* player */
+.player{border-top:1px solid var(--line);background:var(--page);padding:10px clamp(12px,3vw,32px) 14px}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);margin-bottom:8px;white-space:nowrap}
+.prog input{flex:1}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center}
+.play{width:58px;height:58px;border:0;background:var(--lib);color:var(--libink);box-shadow:0 6px 16px -6px #3a0a6a99}
+.play svg{width:24px;height:24px}
+.grp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.grp input[type=range]{width:110px}
+.spacer{flex:1}
+input[type=range]{accent-color:var(--acc);min-height:28px}
+.toast{position:fixed;left:50%;top:76px;z-index:8;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.busy{position:fixed;inset:0;background:#0006;display:none;place-items:center;z-index:9}
+.busy.on{display:grid}.busy div{background:var(--page);padding:22px 28px;border-radius:14px}
+@media(max-width:860px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .lib{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);z-index:5;transform:translateX(-100%);transition:transform .25s;box-shadow:0 0 40px #0006}
+ .app.open .lib{transform:none}
+ .menu{display:grid;place-items:center}
+ .del{opacity:1}
+}
+@media(max-width:600px){
+ .top{flex-wrap:wrap}.top .sel{max-width:none;flex:1}
+ .hide-s{display:none}
+ .ctl{display:grid;grid-template-columns:44px 58px 44px minmax(0,1fr);gap:10px}
+ .spacer{display:none}.ctl .grp{grid-column:1/-1}.ctl .grp .sel{flex:1;max-width:none}.ctl .grp:first-of-type{grid-column:4;justify-self:end}
+ .ctl .grp:first-of-type span{display:none}.grp input[type=range]{flex:1;width:auto}
+ .page{border-left:0;border-right:0;border-radius:0;margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <aside class="lib" id="lib">
+  <div class="brand">
+   <img src="icons/logo.png" alt="" width="44" height="44">
+   <b>Aloud</b>
+  </div>
+  <label class="import" id="drop" tabindex="0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="import">Importar livro</span><input type="file" id="file" accept=".epub,.pdf,.txt,.html,.htm,.md" hidden multiple></label>
+  <p class="hint" data-t="formats">EPUB, PDF, TXT, HTML ou Markdown. Também pode arrastar ficheiros para aqui.</p>
+  <h2 data-t="library">Biblioteca</h2>
+  <ul class="books" id="books"></ul>
+  <div class="uilang"><button data-ui="pt">Português</button><button data-ui="en">English</button></div>
+ </aside>
+ <main class="main">
+  <header class="top">
+   <button class="menu" id="menu" aria-label="Biblioteca"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+   <div class="ttl"><h1 id="title">Aloud</h1><div class="au" id="author"></div></div>
+   <select class="sel" id="chapter" aria-label="Capítulo"></select>
+  </header>
+  <div class="scroll" id="scroller"><div id="reader"></div></div>
+  <footer class="player">
+   <div class="prog"><span id="pct">0%</span><input type="range" id="seek" min="0" max="0" value="0" aria-label="Posição"><span id="left"></span></div>
+   <div class="ctl">
+    <button class="btn" id="prev" aria-label="Frase anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="btn play" id="play" aria-label="Ler"><svg viewBox="0 0 24 24" fill="currentColor" id="playic"><path d="M7 4v16l13-8z"/></svg></button>
+    <button class="btn" id="next" aria-label="Frase seguinte"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    <span class="spacer"></span>
+    <label class="grp"><span data-t="lang">Língua</span><select class="sel" id="lang"><option value="auto">Auto</option><option value="pt">Português</option><option value="en">English</option></select></label>
+    <label class="grp"><span data-t="voice" class="hide-s">Voz</span><select class="sel" id="voice"></select></label>
+    <label class="grp"><span data-t="speed">Velocidade</span><input type="range" id="rate" min="0.5" max="2.5" step="0.1" value="1"><output id="rateo">1.0×</output></label>
+    <label class="grp hide-s"><span data-t="sleep">Desligar</span><select class="sel" id="sleep"><option value="0">—</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option><option value="ch" data-t="endch">Fim do capítulo</option></select></label>
+   </div>
+  </footer>
+ </main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div data-t="opening">A abrir o livro…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
